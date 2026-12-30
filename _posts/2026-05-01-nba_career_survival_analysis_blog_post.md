@@ -1,6 +1,6 @@
 ---
 layout: post
-title: "Draft Pedigree vs. On-Court Buckets: Modeling NBA Career Longevity with Survival Analysis"
+title: "NBA Survival Analysis"
 image: "/posts/nba-survival-title-img.png"
 tags: [Survival Analysis, Reliability Theory, Sports Analytics, NBA, R]
 ---
