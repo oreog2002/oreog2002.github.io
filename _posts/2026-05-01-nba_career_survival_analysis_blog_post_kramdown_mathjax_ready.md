@@ -1,13 +1,13 @@
 ---
 layout: post
-title: "Draft Pedigree vs. On-Court Buckets: Modeling NBA Career Longevity with Survival Analysis"
+title: "NBA Survival Analysis"
 image: "/posts/nba-survival-title-img.png"
 tags: [Survival Analysis, Reliability Theory, Sports Analytics, NBA, R]
 ---
 
 <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
 
-In this project we apply parametric Accelerated Failure Time (AFT) models and semiparametric Cox Proportional Hazards (Cox-PH) regression to three decades of NBA Draft data—quantifying how draft capital and scoring output govern a player's career lifespan while accounting for active, right-censored players.
+In this project, we apply parametric Accelerated Failure Time (AFT) models and semiparametric Cox Proportional Hazards (Cox-PH) regression to three decades of NBA Draft data—quantifying how draft capital and scoring output govern a player's career lifespan while accounting for active, right-censored players.
 
 # Table of contents
 
@@ -46,12 +46,12 @@ In this project we apply parametric Accelerated Failure Time (AFT) models and se
 
 Every June, NBA front offices invest millions of dollars in guaranteed rookie-scale contracts and roster spots across 60 draft selections. Yet NBA careers are notoriously fragile: while franchise cornerstones stay in the league for 15 to 22 seasons, hundreds of draftees wash out before their second contract.
 
-Traditional regression methods like Ordinary Least Squares (OLS) fail when modeling career duration for two fundamental reasons covered in **STAT 8720 (Reliability Theory & Survival Analysis)**:
+Traditional regression methods like Ordinary Least Squares (OLS) fail when modeling career duration for two fundamental reasons covered in the UNO course, **STAT 8720 (Reliability Theory & Survival Analysis)**:
 
 1. **Non-Negative, Skewed Lifetimes:** Time-to-event data ($$T > 0$$) violates normal residual assumptions and exhibits time-varying exit rates (a player's risk of leaving the NBA in Year 2 looks nothing like their risk in Year 10).
 2. **Incomplete Follow-Up (Right Censoring):** Hundreds of players drafted between 1990 and 2021 were still active when our observation window closed in 2022. Dropping active players biases career lengths downward toward fast washouts, while treating their current season count as their final career length underestimates longevity—especially for recent draft classes.
 
-To rigorously evaluate **Problem 5 (*Own Data Set – Reliability Analysis*)**, we turn to **Failure Time Regression Models with Covariates** to answer four core questions:
+To rigorously evaluate how long an NBA player will likely remain in the league, we turn to **Failure Time Regression Models with Covariates** to answer four core questions:
 
 * **Part (a):** How do competing parametric **Accelerated Failure Time (AFT)** distributions (Weibull vs. Lognormal) fit NBA career durations, what do their residual diagnostics and AIC scores reveal, and how do draft tier and scoring output scale expected career length?
 * **Part (b):** What does a semiparametric **Cox Proportional Hazards (Cox-PH)** model reveal about the instantaneous risk of exiting the league, and do our covariates satisfy the proportional hazards assumption over time?
@@ -142,7 +142,7 @@ After preprocessing, `nba_survival_ready.csv` has a clean, player-level structur
 
 <br>
 
-| **Player** | **Seasons_Played** | **Status** | **Draft_Tier** | **Draft_Pick** | **Career_PPG** | **Career_MPG** | **Career_Win_Shares** |
+| **Player** | **Seasons_Played** | **Status** | **Draft_Tier** | **Draft_Pick** | **Career_PPG (Career Points Per Game)** | **Career_MPG (Career Minutes Per Game)** | **Career_Win_Shares** |
 |---|---|---|---|---|---|---|---|
 | Derrick Coleman | 15 | 1 | Lottery | 1 | 16.5 | 33.2 | 64.3 |
 | Gary Payton | 17 | 1 | Lottery | 2 | 16.3 | 35.3 | 145.5 |
@@ -158,7 +158,7 @@ After preprocessing, `nba_survival_ready.csv` has a clean, player-level structur
 <a name="aft-models"></a>
 # Parametric Regression: Accelerated Failure Time (AFT) Models
 
-*(Solves **Part a** of `NBA Survival Analysis Question.pdf`: Apply at least two AFT models, perform parameter estimation, model diagnostics, and model selection, and interpret parameters and covariate significance in context.)*
+*(Solves **Part a**: Apply at least two AFT models, perform parameter estimation, model diagnostics, and model selection, and interpret parameters and covariate significance in context.)*
 
 <a name="aft-concept"></a>
 ### Concept Overview
@@ -279,7 +279,7 @@ Both overall Likelihood Ratio Tests ($$\Lambda = -2(\ell_0 - \ell_1) \sim \chi^2
 <a name="aft-selection"></a>
 ### Model Selection via Akaike Information Criterion (AIC)
 
-To objectively select the winning parametric distribution, we use **Akaike's Information Criterion (AIC)** from Chapter 2 and Chapter 4 of the **STAT 8720 files**:
+To objectively select the winning parametric distribution, we use **Akaike's Information Criterion (AIC)**:
 
 $$\text{AIC} = -2\ell(\hat{\theta}) + 2k$$
 
@@ -316,7 +316,7 @@ That diagnostic code in Part (a) produces the below side-by-side Q-Q plot compar
 Inspecting the two panels confirms our AIC ranking visually:
 
 * **Lognormal Q-Q Plot (Right Panel):** Because $$\log T \sim \text{Normal}$$ under a Lognormal AFT model, deviance residuals (`type = "deviance"`) should align closely along a straight normal Q-Q reference line. In our plot, the Lognormal residuals track the blue `qqline` tightly across the central distribution and upper tail, showing only minor lower-tail discretization from players exiting at exactly $$T = 1$$ season.
-* **Weibull Q-Q Plot (Left Panel):** The Weibull deviance residuals curve noticeably away from the red reference line in both tails, demonstrating systematic lack-of-fit when forcing a monotonic Weibull failure rate onto NBA careers. *(Methodological note from STAT 8720 Chapter 4: while `residuals(..., type = "deviance")` symmetrizes likelihood residuals compared to raw standardized residuals $$\hat{\epsilon}_i = (\log t_i - \hat{\beta}_0 - x_i'\hat{\beta})/\hat{\sigma}$$, raw Weibull AFT errors follow a **Gumbel** distribution rather than a Normal distribution—so in extended diagnostics one can also plot raw Weibull residuals directly against theoretical Gumbel quantiles $$\log(-\log(1 - p))$$ to check Gumbel linearity.)*
+* **Weibull Q-Q Plot (Left Panel):** The Weibull deviance residuals curve noticeably away from the red reference line in both tails, demonstrating systematic lack-of-fit when forcing a monotonic Weibull failure rate onto NBA careers. *(Methodological note: While `residuals(..., type = "deviance")` symmetrizes likelihood residuals compared to raw standardized residuals $$\hat{\epsilon}_i = (\log t_i - \hat{\beta}_0 - x_i'\hat{\beta})/\hat{\sigma}$$, raw Weibull AFT errors follow a **Gumbel** distribution rather than a Normal distribution—so in extended diagnostics one can also plot raw Weibull residuals directly against theoretical Gumbel quantiles $$\log(-\log(1 - p))$$ to check Gumbel linearity.)*
 
 <br>
 
@@ -350,7 +350,7 @@ To translate $$\hat{\beta}_j$$ into exact multiplicative effects on NBA career d
 <a name="cox-ph-model"></a>
 # Semiparametric Regression: Cox Proportional Hazards Model
 
-*(Solves **Part b** of `NBA Survival Analysis Question.pdf`: Fit a Cox proportional hazards model, perform parameter estimation and model diagnostics, and interpret parameters and covariate significance in context.)*
+*(Solves **Part b**: Fit a Cox proportional hazards model, perform parameter estimation and model diagnostics, and interpret parameters and covariate significance in context.)*
 
 <a name="cox-concept"></a>
 ### Concept Overview & Partial Likelihood
@@ -365,7 +365,7 @@ This formulation separates time from covariates:
 
 $$\text{HR} = \frac{h(t \mid x_{(2)})}{h(t \mid x_{(1)})} = \frac{h_0(t)e^{x_{(2)}'\beta}}{h_0(t)e^{x_{(1)}'\beta}} = e^{(x_{(2)} - x_{(1)})'\beta}$$
 
-How does R estimate $$\beta$$ without knowing $$h_0(t)$$? As derived in `CoxPH_PartialLikelihood.pdf` from the **STAT 8720 files**, Cox constructs a **Partial Likelihood** over all observed career exits. At each distinct exit season $$t_j$$, given that an exit occurred among the **Risk Set** $$R(t_j) = \{i : T_i \ge t_j\}$$ (all players still active entering season $$t_j$$), the conditional probability that player $$(j)$$ exited is:
+How does R estimate $$\beta$$ without knowing $$h_0(t)$$? Well, Cox constructs a **Partial Likelihood** over all observed career exits. At each distinct exit season $$t_j$$, given that an exit occurred among the **Risk Set** $$R(t_j) = \{i : T_i \ge t_j\}$$ (all players still active entering season $$t_j$$), the conditional probability that player $$(j)$$ exited is:
 
 $$L(\beta) = \prod_{j=1}^{k} \frac{e^{x_{(j)}'\beta}}{\sum_{i \in R(t_j)} e^{x_i'\beta}}$$
 
@@ -497,12 +497,12 @@ Applying this to our three significant predictors ($$p < 0.0001$$ for all three)
 <a name="profile-curves"></a>
 # Visualizing Player Profiles: Survival & Hazard Curves
 
-*(Solves **Part c** of `NBA Survival Analysis Question.pdf`: Plot Survival functions and hazard functions based on the findings for a specific set of covariate values of your choice.)*
+*(Solves **Part c**: Plot Survival functions and hazard functions based on the findings for a specific set of covariate values of your choice.)*
 
 <a name="profile-grid"></a>
 ### Comparing Archetypes: Lottery Scorer vs. 2nd-Round Role Player
 
-Regression tables quantify marginal effects, but decision-makers think in **player archetypes**. Following the exact `survfit(fit_coxph, newdata = ...)` + `ggsurvplot()` workflow demonstrated on the `veteran` and `lung` datasets in the **STAT 8720 files** (Chapter 4 slides 86–87), Part (c) of `NBA Survival Analysis.Rmd` defines a two-player covariate grid (`pred_grid_coxph`):
+Regression tables quantify marginal effects, but decision-makers think in **player archetypes**. Part (c) of `NBA Survival Analysis.Rmd` defines a two-player covariate grid (`pred_grid_coxph`):
 
 * **Profile 1 — The High-Pedigree Starter (`Draft_Tier = "Lottery"`, `Career_PPG = 15`):** Think of a dependable Lottery starter averaging 15 points a night.
 * **Profile 2 — The 2nd-Round Fringe Rotation Player (`Draft_Tier = "2nd Round"`, `Career_PPG = 5`):** Think of a 2nd-round bench piece averaging 5 points per game.
@@ -601,7 +601,7 @@ Look at the stark divergence captured by the two panels above:
 <a name="application-findings"></a>
 # Executive Findings & Front-Office Application
 
-*(Solves **Part d** of `NBA Survival Analysis Question.pdf`: Write a short report on your findings—synthesizing Parts a, b, and c with exact, properly exponentiated parameter interpretations.)*
+*(Solves **Part d**: Write a short report on your findings—synthesizing Parts a, b, and c with exact, properly exponentiated parameter interpretations.)*
 
 1. **Study Design & Censoring Framework:** This reliability study applied parametric Accelerated Failure Time (AFT) and semiparametric Cox Proportional Hazards (Cox-PH) regression to $$n = 1,621$$ NBA draftees (1990–2021) to identify the primary drivers of NBA career longevity. The time-to-event variable $$T$$ measures total NBA seasons played (`Seasons_Played`), treating the 358 players still active in 2022 as right-censored observations ($$\delta_i = 0$$) alongside 1,263 completed careers ($$\delta_i = 1$$). Both models evaluated continuous scoring production (`Career_PPG`) and categorical draft pedigree (`Draft_Tier`: **2nd Round [baseline]**, **Late 1st Round**, and **Lottery**).
 
@@ -616,7 +616,7 @@ Look at the stark divergence captured by the two panels above:
 <a name="growth-next-steps"></a>
 # Growth & Next Steps
 
-While this pipeline thoroughly answers all four exam tasks in `NBA Survival Analysis Question.pdf`, extending it into a front-office decision tool opens up four exciting avenues:
+While this pipeline thoroughly answers all four tasks we laid out at the start, extending it into a front-office decision tool opens up four exciting avenues:
 
 * **Time-Varying Cox Models for Rookie Contract Windows:** Because `cox.zph()` revealed that `Draft_Tier` violates proportional hazards over a 20-year span ($$p < 0.0001$$), splitting follow-up time via `survSplit()` into *Rookie Contract Era ($$t \le 4$$)* versus *Veteran Free-Agency Era ($$t > 4$$)*—or using `strata(Draft_Tier)`—would isolate exactly when front-office sunk-cost bias expires.
 * **Expanding the Parametric & Covariate Space:** `nba_survival_ready.csv` also contains `Career_MPG` and `Career_Win_Shares`, while `draft-data-20-years.csv` includes efficiency metrics (`BPM`, `VORP`, `WS/48`, `3P%`). Testing a **Log-logistic AFT** model (which also permits upside-down bathtub hazards and proportional odds) and checking variance inflation factors (multicollinearity) between `Career_PPG`, `Career_MPG`, and `WS/48` would sharpen predictions for defensive specialists who score 5 PPG but play 28 MPG.
